@@ -43,6 +43,7 @@ create table public.sites (
   name           text not null,
   responsible_id uuid references public.profiles(id) on delete set null,
   deadline       date,
+  already_live   boolean not null default false, -- sitet var live, før det blev oprettet her
   created_by     uuid references public.profiles(id) on delete set null,
   created_at     timestamptz not null default now()
 );

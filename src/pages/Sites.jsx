@@ -44,21 +44,29 @@ export default function Sites() {
   const [hideDone, setHideDone] = useState(false);
   const [liveSites, setLiveSites] = useState(() => new Set());
   const [techSites, setTechSites] = useState(() => new Set());
+  const [openCounts, setOpenCounts] = useState({});
 
   const load = useCallback(async () => {
     try {
-      const [s, st, p, x, runs] = await Promise.all([
+      const [s, st, p, x, runs, openIssues] = await Promise.all([
         api.loadSites(),
         api.loadStructure(),
         api.loadProgress(),
         api.loadAllSiteTasks(),
         api.loadAllGoLiveRuns(),
+        api.loadAllOpenIssueSites(),
       ]);
       setSites(s);
       setStructure(st);
       setProgress(p);
       setSiteTasks(x);
-      setLiveSites(new Set(runs.filter((r) => r.finished_at && r.kind === 'golive').map((r) => r.site_id)));
+      setLiveSites(new Set([
+        ...runs.filter((r) => r.finished_at && r.kind === 'golive').map((r) => r.site_id),
+        ...s.filter((x) => x.already_live).map((x) => x.id),
+      ]));
+      const counts = {};
+      for (const i of openIssues) counts[i.site_id] = (counts[i.site_id] || 0) + 1;
+      setOpenCounts(counts);
       setTechSites(new Set(runs.filter((r) => r.finished_at && r.kind === 'technical').map((r) => r.site_id)));
     } catch (e) {
       toast.error(e);
@@ -159,7 +167,14 @@ export default function Sites() {
           </div>
           {rows.map(({ site, stats }) => (
             <Link to={`/sites/${site.id}`} className="site-row card" key={site.id}>
-              <span className="site-name">{site.name}</span>
+              <span className="site-name">
+                {site.name}
+                {openCounts[site.id] > 0 && (
+                  <span className="badge badge-warn open-issues" title="Åbne spørgsmål efter go-live">
+                    {openCounts[site.id]} {openCounts[site.id] === 1 ? 'åbent spørgsmål' : 'åbne spørgsmål'}
+                  </span>
+                )}
+              </span>
               <span data-label="Ansvarlig">{nameOf(site.responsible_id) || <span className="muted">Ingen</span>}</span>
               <span data-label="Oprettet">{formatDate(site.created_at)}</span>
               <span data-label="Deadline">

@@ -473,3 +473,8 @@ div.golive-finished.notice { margin-top: 1rem; border: 0; }
 /* ---------- Technical go-live ---------- */
 .badge-tech { background: var(--accent-soft); color: var(--accent); border: 1px solid var(--accent); }
 .kind-switch { margin-bottom: 1rem; }
+
+/* ---------- Allerede live og åbne spørgsmål ---------- */
+.already-live { align-items: flex-start; gap: 0.5rem; }
+.already-live small { display: block; }
+.open-issues { display: inline-block; margin-left: 0.5rem; font-size: 0.72rem; vertical-align: middle; }

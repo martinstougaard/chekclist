@@ -7,7 +7,8 @@ Web-app til at gennemgå tjeklisten, når et nyt site bygges i WMS – både i *
 - **Ekstra opgaver til ét site:** nederst på hvert site kan alle brugere tilføje opgaver, der kun gælder det site, fx noget sitet selv har bedt om. De kan gælde test, produktion eller begge, og de tæller med i procesbarerne.
 - **Technical go-live:** kører før go-live på samme måde, med egne kort, tider og kommentarer. Sitet får mærket **Teknisk live**, når den er gennemført, og go-live er låst, indtil det sker. Tiderne indgår ikke i statistikken.
 - **Go-live:** en "Go-live"-knap på hvert site åbner en side med store handlingskort, der køres igennem i rækkefølge. Start- og sluttid gemmes for hvert kort, og man kan skrive kommentarer til selve go-live'et. Siden **Go-live** i menuen viser statistik over tid.
-- **Live:** når et site har gennemført go-live, står der et grønt **Live** ved deadline (på forsiden og på sitet) i stedet for "Overskredet" eller antal dage.
+- **Live:** sites, der allerede var live, før de kom ind i appen, markeres med flueben i *Sitet er allerede live* (ved oprettelse eller under *Rediger site*). Når et site har gennemført go-live, står der et grønt **Live** ved deadline (på forsiden og på sitet) i stedet for "Overskredet" eller antal dage.
+- **Åbne spørgsmål på forsiden:** hvert site med åbne spørgsmål efter go-live får et gult mærke ved navnet, fx "2 åbne spørgsmål".
 - **Spørgsmål efter go-live:** på hvert site kan man registrere spørgsmål fra brugerne, løsningen og en forebyggende handling til næste go-live. Siden **Spørgsmål** i menuen samler dem fra alle sites.
 - **Opgaver (administratorer):** opret sektioner, opgaver og underopgaver, og sortér dem i den rækkefølge, de skal vises. Her oprettes også go-live-handlingerne (fanen *Go-live-handlinger*, hvor man vælger mellem *Technical go-live* og *Go-live*).
 - **Brugere (administratorer):** opret kolleger med e-mail og adgangskode (ingen mail sendes), nulstil adgangskoder og vælg, hvem der er administrator.
@@ -122,6 +123,7 @@ Gør det i den rækkefølge. Lægger du ny kode op, før databasen er opdateret,
 | `002_ekstra_opgaver_pr_site.sql` | Tilføjer ekstra opgaver, der kun gælder ét site. |
 | `003_go_live.sql` | Tilføjer go-live: handlinger, tidsmåling og kommentarer. Kør den, hvis 002 allerede er kørt. |
 | `004_sporgsmaal_efter_go_live.sql` | Tilføjer spørgsmål efter go-live (spørgsmål, løsning og forebyggende handling). |
+| `006_allerede_live.sql` | Tilføjer fluebenet "Sitet er allerede live". |
 | `005_technical_go_live.sql` | Gør go-live til to slags (technical go-live og go-live). Eksisterende go-live-data bevares som go-live. |
 
 En helt ny installation behøver ikke disse filer, for `schema.sql` indeholder allerede alt.

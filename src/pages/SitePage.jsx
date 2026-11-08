@@ -444,7 +444,7 @@ export default function SitePage() {
     );
   }
 
-  const isLive = !!goLive?.finished_at;
+  const isLive = !!goLive?.finished_at || !!site?.already_live;
   const techDone = !!techRun?.finished_at;
   const complete = stats.total.total > 0 && stats.total.pct === 100;
   const days = daysUntil(site.deadline);
@@ -602,10 +602,10 @@ export default function SitePage() {
             </Link>
             <Link
               to={`/sites/${id}/go-live`}
-              className={`btn ${goLive?.finished_at ? 'btn-soft' : 'btn-primary'} btn-golive`}
+              className={`btn ${goLive?.finished_at || site.already_live ? 'btn-soft' : 'btn-primary'} btn-golive`}
               title={!goLive && !techDone ? 'Låst, indtil technical go-live er gennemført' : undefined}
             >
-              {goLive?.finished_at ? 'Go-live gennemført ✓' : goLive ? 'Go-live: i gang →' : techDone ? 'Go-live →' : '🔒 Go-live'}
+              {goLive?.finished_at ? 'Go-live gennemført ✓' : site.already_live && !goLive ? 'Allerede live ✓' : goLive ? 'Go-live: i gang →' : techDone ? 'Go-live →' : '🔒 Go-live'}
             </Link>
             <button className="btn" onClick={() => setEditing(true)}>Rediger site</button>
           </div>

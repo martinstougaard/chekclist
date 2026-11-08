@@ -9,6 +9,7 @@ export default function SiteForm({ initial, submitLabel, onSubmit, onCancel, ext
     initial ? initial.responsible_id || '' : user.id
   );
   const [deadline, setDeadline] = useState(initial?.deadline || '');
+  const [alreadyLive, setAlreadyLive] = useState(!!initial?.already_live);
   const [busy, setBusy] = useState(false);
 
   const submit = async (e) => {
@@ -20,6 +21,7 @@ export default function SiteForm({ initial, submitLabel, onSubmit, onCancel, ext
         name: name.trim(),
         responsible_id: responsible || null,
         deadline: deadline || null,
+        already_live: alreadyLive,
       });
     } finally {
       setBusy(false);
@@ -44,6 +46,10 @@ export default function SiteForm({ initial, submitLabel, onSubmit, onCancel, ext
       <label>
         Deadline
         <input type="date" value={deadline} onChange={(e) => setDeadline(e.target.value)} />
+      </label>
+      <label className="inline check already-live">
+        <input type="checkbox" checked={alreadyLive} onChange={(e) => setAlreadyLive(e.target.checked)} />
+        <span>Sitet er allerede live<small className="muted"> (fx et site, der gik live, før det blev oprettet her)</small></span>
       </label>
       <div className="form-actions">
         {extra}

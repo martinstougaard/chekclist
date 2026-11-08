@@ -190,6 +190,9 @@ export async function loadGoLiveOverview() {
   return { runs, steps, sites: check(sites) };
 }
 
+export const loadAllOpenIssueSites = async () =>
+  fetchAll(() => supabase.from('golive_issues').select('id,site_id').eq('status', 'open').order('id'));
+
 export const loadAllGoLiveRuns = async () =>
   fetchAll(() => supabase.from('golive_runs').select('*').order('id'));
 
