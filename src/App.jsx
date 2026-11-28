@@ -2,6 +2,7 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { configured } from './lib/supabase';
 import { AuthProvider, useAuth } from './lib/auth';
 import { ToastProvider } from './lib/toast';
+import { MyTasksProvider } from './lib/mytasks';
 import Layout from './components/Layout';
 import Login from './pages/Login';
 import SetPassword from './pages/SetPassword';
@@ -10,6 +11,7 @@ import SitePage from './pages/SitePage';
 import GoLive from './pages/GoLive';
 import GoLiveStats from './pages/GoLiveStats';
 import IssuesOverview from './pages/IssuesOverview';
+import MyTasks from './pages/MyTasks';
 import AdminTasks from './pages/AdminTasks';
 import AdminUsers from './pages/AdminUsers';
 
@@ -41,12 +43,14 @@ function Gate() {
     );
   }
   return (
+    <MyTasksProvider>
     <Layout>
       <Routes>
         <Route path="/" element={<Sites />} />
         <Route path="/sites/:id" element={<SitePage />} />
         <Route path="/sites/:id/go-live" element={<GoLive key="golive" kind="golive" />} />
         <Route path="/sites/:id/technical-go-live" element={<GoLive key="technical" kind="technical" />} />
+        <Route path="/mine-opgaver" element={<MyTasks />} />
         <Route path="/go-live" element={<GoLiveStats />} />
         <Route path="/spoergsmaal" element={<IssuesOverview />} />
         <Route path="/adgangskode" element={<SetPassword />} />
@@ -55,6 +59,7 @@ function Gate() {
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </Layout>
+    </MyTasksProvider>
   );
 }
 

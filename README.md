@@ -10,6 +10,11 @@ Web-app til at gennemgå tjeklisten, når et nyt site bygges i WMS – både i *
 - **Live:** sites, der allerede var live, før de kom ind i appen, markeres med flueben i *Sitet er allerede live* (ved oprettelse eller under *Rediger site*). Når et site har gennemført go-live, står der et grønt **Live** ved deadline (på forsiden og på sitet) i stedet for "Overskredet" eller antal dage.
 - **Åbne spørgsmål på forsiden:** hvert site med åbne spørgsmål efter go-live får et gult mærke ved navnet, fx "2 åbne spørgsmål".
 - **Spørgsmål efter go-live:** på hvert site kan man registrere spørgsmål fra brugerne, løsningen og en forebyggende handling til næste go-live. Siden **Spørgsmål** i menuen samler dem fra alle sites.
+- **Test, produktion eller begge pr. opgave:** under *Opgaver* vælger administratoren for hver opgave, om den gælder test, produktion eller begge (standard). Underopgaver følger deres opgave. Opgaver, der ikke gælder et miljø, vises og tælles ikke dér.
+- **Tildeling:** på sitet kan hver opgave tildeles en kollega, separat for test og produktion. Tildeles en overskrift, får alle underopgaver samme person. Filteret *Kun mine opgaver* viser kun det, der er tildelt dig.
+- **Mine opgaver:** menupunktet *Mine opgaver* samler dine åbne opgaver pr. site og miljø og viser et tal med, hvor mange du har. På forsiden står "N til dig" ved de sites, hvor du har åbne opgaver. En opgave tæller som åben, til den er ✓ eller –.
+- **Nye opgaver på live sites:** et site er live, når det er markeret "allerede live", eller dets go-live er afsluttet (teknisk live alene tæller ikke). Opretter en administrator en ny opgave eller underopgave, krydses den automatisk af som udført på de sites, i de miljøer opgaven gælder for. Stemplet viser administratoren. Det gælder ikke ekstra opgaver oprettet på et enkelt site.
+- **Stempel:** på alle udførte (og irrelevante) rækker står, hvem der satte status og hvornår, uanset om opgaven var tildelt vedkommende.
 - **Opgaver (administratorer):** opret sektioner, opgaver og underopgaver, og sortér dem i den rækkefølge, de skal vises. Her oprettes også go-live-handlingerne (fanen *Go-live-handlinger*, hvor man vælger mellem *Technical go-live* og *Go-live*).
 - **Brugere (administratorer):** opret kolleger med e-mail og adgangskode (ingen mail sendes), nulstil adgangskoder og vælg, hvem der er administrator.
 
@@ -70,8 +75,8 @@ Uden dette virker linket i "glemt adgangskode" ikke.
 ## Sådan virker det
 
 - **Test og produktion** har præcis samme opgaver, men afkrydses hver for sig.
-- **Procesbarer:** hvert trin (en underopgave, eller en opgave uden underopgaver) tæller som ét. *Ikke relevante* trin (–) tæller ikke med. En bar når først 100 %, når alt er færdigt eller markeret irrelevant. *Samlet* er test og produktion lagt sammen.
-- **Opgave med underopgaver** bliver færdig automatisk, når alle underopgaver er ✓ eller –. Knapperne på selve overskriften virker på alle underopgaver på én gang.
+- **Procesbarer:** hvert trin (hver underopgave, og selve opgaven) tæller som ét. *Ikke relevante* trin (–) tæller ikke med. En bar når først 100 %, når alt er færdigt eller markeret irrelevant. *Samlet* er test og produktion lagt sammen.
+- **Opgave med underopgaver** bliver *ikke* færdig automatisk. Overskriften har sit eget ✓, som nogen skal trykke på, og det kan først gøres, når alle underopgaver er ✓ eller –. Åbnes en underopgave igen, åbnes overskriften også. Et – på overskriften markerer hele opgaven og alle underopgaver som ikke relevante.
 - **Ekstra opgaver** ligger i en egen sektion nederst på sitet ("Ekstra opgaver til dette site"). Man tilføjer dem i boksen under listen og vælger, om de gælder test, produktion eller begge. Kun opgaver for det miljø, man står i, vises, og kun de tæller med dér. Alle brugere kan rette og slette dem (✎ ved opgaven). Sletter man en, forsvinder dens afkrydsninger og kommentarer også.
 - **Ændrer du listen**, slår det igennem på alle sites med det samme. Nye opgaver dukker op som åbne på eksisterende sites, og procenterne regnes om.
 - **Sletter du en opgave**, forsvinder dens afkrydsninger og kommentarer også.
@@ -123,6 +128,8 @@ Gør det i den rækkefølge. Lægger du ny kode op, før databasen er opdateret,
 | `002_ekstra_opgaver_pr_site.sql` | Tilføjer ekstra opgaver, der kun gælder ét site. |
 | `003_go_live.sql` | Tilføjer go-live: handlinger, tidsmåling og kommentarer. Kør den, hvis 002 allerede er kørt. |
 | `004_sporgsmaal_efter_go_live.sql` | Tilføjer spørgsmål efter go-live (spørgsmål, løsning og forebyggende handling). |
+| `007_miljoe_pr_opgave_og_tildeling.sql` | Tilføjer test/produktion pr. standardopgave (alle eksisterende bliver "begge") og tildeling af opgaver. |
+| `008_autoafkryds_paa_live_sites.sql` | Nye opgaver og underopgaver krydses automatisk af på sites, der er live. |
 | `006_allerede_live.sql` | Tilføjer fluebenet "Sitet er allerede live". |
 | `005_technical_go_live.sql` | Gør go-live til to slags (technical go-live og go-live). Eksisterende go-live-data bevares som go-live. |
 

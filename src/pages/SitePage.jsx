@@ -12,14 +12,18 @@ import {
   finish,
   indexProgress,
   rawSectionStats,
-  rawTaskStats,
   siteStats,
   stepKey,
-  taskState,
+  overallState,
+  canCompleteParent,
+  indexStamps,
   taskSteps,
   withSiteTasks,
+  indexAssignments,
+  assigneeOf,
+  assignedTo,
 } from '../lib/progress';
-import { daysUntil, formatDate } from '../lib/format';
+import { daysUntil, formatDate, formatDateTime } from '../lib/format';
 import ProgressBar from '../components/ProgressBar';
 import Modal from '../components/Modal';
 import SiteForm from '../components/SiteForm';
@@ -29,15 +33,24 @@ import { IssueCard, IssueForm } from '../components/Issues';
 const TABS = ['test', 'prod', 'kommentarer', 'spoergsmaal'];
 
 /** To knapper: ✓ (færdig) og – (ikke relevant). Klik på den aktive nulstiller. */
-function StatusControl({ state, derived, onDone, onNa, label }) {
+function StatusControl({ state, derived, onDone, onNa, label, doneDisabled }) {
   return (
     <span className={`status-ctl state-${state}`} role="group" aria-label={`Status for ${label}`}>
       <button
         type="button"
         className={`status-btn status-done${state === 'done' ? ' on' : ''}`}
         onClick={onDone}
+        disabled={doneDisabled && state !== 'done'}
         aria-pressed={state === 'done'}
-        title={state === 'done' ? 'Færdig – klik for at åbne igen' : derived ? 'Afkryd alle underopgaver' : 'Markér som færdig'}
+        title={
+          state === 'done'
+            ? 'Udført – klik for at åbne igen'
+            : doneDisabled
+              ? 'Alle underopgaver skal være afkrydset (✓ eller –), før opgaven kan markeres som udført'
+              : derived
+                ? 'Markér hele opgaven som udført'
+                : 'Markér som udført'
+        }
       >
         ✓
       </button>
@@ -46,7 +59,7 @@ function StatusControl({ state, derived, onDone, onNa, label }) {
         className={`status-btn status-na${state === 'na' ? ' on' : ''}`}
         onClick={onNa}
         aria-pressed={state === 'na'}
-        title={state === 'na' ? 'Ikke relevant – klik for at åbne igen' : derived ? 'Marker alle underopgaver som ikke relevante' : 'Markér som ikke relevant'}
+        title={state === 'na' ? 'Ikke relevant – klik for at åbne igen' : derived ? 'Marker hele opgaven (og alle underopgaver) som ikke relevant' : 'Markér som ikke relevant'}
       >
         –
       </button>
@@ -55,15 +68,36 @@ function StatusControl({ state, derived, onDone, onNa, label }) {
 }
 
 /** Én række i tjeklisten (opgave eller underopgave). */
-function Row({ title, description, state, derived, counter, commentCount, onDone, onNa, renderComments, renderEdit, sub }) {
+function Assignee({ value, onChange, label }) {
+  const { profiles } = useAuth();
+  return (
+    <select
+      className={`assignee${value ? ' assigned' : ''}`}
+      value={value}
+      onChange={(e) => onChange(e.target.value || null)}
+      aria-label={`Tildelt: ${label}`}
+      title="Tildel opgaven til en kollega"
+    >
+      <option value="">Ikke tildelt</option>
+      {value === 'mixed' && <option value="mixed" disabled>Flere personer</option>}
+      {profiles.map((p) => (
+        <option key={p.id} value={p.id}>{p.name}</option>
+      ))}
+    </select>
+  );
+}
+
+function Row({ title, description, state, derived, counter, commentCount, onDone, onNa, renderComments, renderEdit, sub, assignee, onAssign, stamp, doneDisabled }) {
   const [panel, setPanel] = useState(null); // 'info' | 'comments' | null
   const toggle = (name) => setPanel((p) => (p === name ? null : name));
   return (
     <div className={`row state-${state}${sub ? ' row-sub' : ''}`}>
       <div className="row-main">
-        <StatusControl state={state} derived={derived} onDone={onDone} onNa={onNa} label={title} />
+        <StatusControl state={state} derived={derived} onDone={onDone} onNa={onNa} label={title} doneDisabled={doneDisabled} />
         <span className="row-title">{title}</span>
         {counter && <span className="row-counter">{counter}</span>}
+        {stamp && (state === 'done' || state === 'na') && <span className="stamp" title="Hvem der satte status, og hvornår">{stamp}</span>}
+        {onAssign && <Assignee value={assignee || ''} onChange={onAssign} label={title} />}
         {description && (
           <button type="button" className={`icon-btn${panel === 'info' ? ' on' : ''}`} onClick={() => toggle('info')} title="Vis vejledning" aria-expanded={panel === 'info'}>
             ⓘ
@@ -188,13 +222,15 @@ export default function SitePage() {
   const [goLive, setGoLive] = useState(null);
   const [techRun, setTechRun] = useState(null);
   const [issues, setIssues] = useState([]);
+  const [assignRows, setAssignRows] = useState([]);
+  const [onlyMine, setOnlyMine] = useState(() => params.get('mine') === '1');
   const [hideDone, setHideDone] = useState(false);
   const [editing, setEditing] = useState(false);
 
   const loadAll = useCallback(
     async (withStructure = true) => {
       try {
-        const [s, p, c, x, st, gl, iss] = await Promise.all([
+        const [s, p, c, x, st, gl, iss, asg] = await Promise.all([
           api.loadSite(id),
           api.loadProgress(id),
           api.loadComments(id),
@@ -202,6 +238,7 @@ export default function SitePage() {
           withStructure ? api.loadStructure() : null,
           api.loadGoLiveRuns(id),
           api.loadIssues(id),
+          api.loadAssignments(id),
         ]);
         setSite(s);
         setRows(p);
@@ -210,6 +247,7 @@ export default function SitePage() {
         setGoLive(gl.find((r) => r.kind === 'golive') || null);
         setTechRun(gl.find((r) => r.kind === 'technical') || null);
         setIssues(iss);
+        setAssignRows(asg);
         if (st) setStructure(st);
       } catch (e) {
         toast.error(e);
@@ -237,6 +275,7 @@ export default function SitePage() {
       .on('postgres_changes', { event: '*', schema: 'public', table: 'comments' }, refresh)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'sites' }, refresh)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'site_tasks' }, refresh)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'site_assignments' }, refresh)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'golive_issues' }, refresh)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'golive_runs' }, refresh)
       .subscribe();
@@ -282,6 +321,8 @@ export default function SitePage() {
     [structure, siteTasks]
   );
   const index = useMemo(() => indexProgress(rows), [rows]);
+  const stamps = useMemo(() => indexStamps(rows), [rows]);
+  const assignments = useMemo(() => indexAssignments(assignRows), [assignRows]);
   const stats = useMemo(() => siteStats(tree, rows), [tree, rows]);
 
   const commentCounts = useMemo(() => {
@@ -332,6 +373,8 @@ export default function SitePage() {
           subtask_id: s.kind === 's' ? s.id : null,
           site_task_id: s.kind === 'x' ? s.id : null,
           status,
+          updated_by: user.id,
+          updated_at: new Date().toISOString(),
         })),
       ];
     });
@@ -340,6 +383,40 @@ export default function SitePage() {
     } catch (e) {
       setRows(previous);
       toast.error(`Kunne ikke gemme: ${e.message}`);
+    }
+  };
+
+  /** Tildel (eller fjern tildeling for) en række trin. */
+  const assign = async (env, steps, userId) => {
+    if (steps.length === 0) return;
+    const keyOf = (r) =>
+      r.task_id
+        ? stepKey(r.environment, 't', r.task_id)
+        : r.site_task_id
+          ? stepKey(r.environment, 'x', r.site_task_id)
+          : stepKey(r.environment, 's', r.subtask_id);
+    const keys = new Set(steps.map((s) => stepKey(env, s.kind, s.id)));
+    const previous = assignRows;
+    setAssignRows((cur) => {
+      const kept = cur.filter((r) => !keys.has(keyOf(r)));
+      if (!userId) return kept;
+      return [
+        ...kept,
+        ...steps.map((s) => ({
+          site_id: id,
+          environment: env,
+          task_id: s.kind === 't' ? s.id : null,
+          subtask_id: s.kind === 's' ? s.id : null,
+          site_task_id: s.kind === 'x' ? s.id : null,
+          user_id: userId,
+        })),
+      ];
+    });
+    try {
+      await api.setAssignment(id, env, steps, userId, user.id);
+    } catch (e) {
+      setAssignRows(previous);
+      toast.error(`Kunne ikke gemme tildelingen: ${e.message}`);
     }
   };
 
@@ -450,28 +527,42 @@ export default function SitePage() {
   const days = daysUntil(site.deadline);
   const canDelete = isAdmin || site.created_by === user.id;
 
+  const stampOf = (kind, stepId, env) => {
+    const st = stamps.get(stepKey(env, kind, stepId));
+    if (!st || (!st.by && !st.at)) return null;
+    return [st.by ? nameOf(st.by) : null, st.at ? formatDateTime(st.at) : null].filter(Boolean).join(' · ');
+  };
+
+  /** Ændrer en underopgave. Åbnes den igen, mens overskriften er udført, åbnes overskriften også. */
+  const changeSub = (env, task, sub, status) => {
+    setStatus(env, [{ kind: 's', id: sub.id }], status);
+    if (!status && index.get(stepKey(env, 't', task.id)) === 'done') {
+      setStatus(env, [{ kind: 't', id: task.id }], null);
+    }
+  };
+
   const renderTask = (task, env) => {
-    const raw = rawTaskStats(task, env, index);
-    const state = taskState(raw);
+    const state = overallState(task, env, index);
     if (hideDone && (state === 'done' || state === 'na')) return null;
+    if (onlyMine && !assignedTo(task, env, assignments, user.id)) return null;
 
     const hasSubs = task.subtasks.length > 0;
     const isExtra = task.kind === 'x';
     const statusOf = (step) => index.get(stepKey(env, step.kind, step.id));
 
-    // Knapper på en overskrift med underopgaver virker på alle underopgaver
+    // Opgaven selv er altid ét trin. Med underopgaver sættes den ikke automatisk, men kan først
+    // markeres som udført, når alle underopgaver er afkrydset (✓ eller –).
     const steps = taskSteps(task);
-    const bulkDone = () => {
-      if (state === 'done') setStatus(env, steps.filter((s) => statusOf(s) === 'done'), null);
-      else if (state === 'na') setStatus(env, steps, 'done');
-      else setStatus(env, steps.filter((s) => statusOf(s) !== 'na'), 'done');
-    };
-    const bulkNa = () => {
-      if (state === 'na') setStatus(env, steps, null);
+    const own = steps[0];
+    const subDone = task.subtasks.filter((x) => index.get(stepKey(env, 's', x.id)) === 'done').length;
+    const subBase = task.subtasks.filter((x) => index.get(stepKey(env, 's', x.id)) !== 'na').length;
+    const ownDone = () => setStatus(env, [own], statusOf(own) === 'done' ? null : 'done');
+    const ownNa = () => {
+      if (!hasSubs) return setStatus(env, [own], statusOf(own) === 'na' ? null : 'na');
+      // "–" på overskriften gælder hele opgaven med alle underopgaver
+      if (statusOf(own) === 'na') setStatus(env, steps, null);
       else setStatus(env, steps, 'na');
     };
-    const leafDone = () => setStatus(env, steps, statusOf(steps[0]) === 'done' ? null : 'done');
-    const leafNa = () => setStatus(env, steps, statusOf(steps[0]) === 'na' ? null : 'na');
 
     return (
       <div className="task" key={task.id}>
@@ -480,10 +571,14 @@ export default function SitePage() {
           description={task.description}
           state={state}
           derived={hasSubs}
-          counter={hasSubs && raw.total - raw.na > 0 ? `${raw.done}/${raw.total - raw.na}` : null}
+          doneDisabled={hasSubs && !canCompleteParent(task, env, index)}
+          counter={hasSubs && subBase > 0 ? `${subDone}/${subBase}` : null}
+          stamp={stampOf(own.kind, own.id, env)}
           commentCount={commentCounts.get(`${isExtra ? 'x' : 't'}:${task.id}`) || 0}
-          onDone={hasSubs ? bulkDone : leafDone}
-          onNa={hasSubs ? bulkNa : leafNa}
+          onDone={ownDone}
+          onNa={ownNa}
+          assignee={assigneeOf(task, env, assignments)}
+          onAssign={(userId) => assign(env, steps, userId)}
           renderEdit={
             isExtra
               ? (close) => (
@@ -510,6 +605,7 @@ export default function SitePage() {
             {task.subtasks.map((sub) => {
               const status = statusOf({ kind: 's', id: sub.id });
               if (hideDone && status) return null;
+              if (onlyMine && assignments.get(stepKey(env, 's', sub.id)) !== user.id) return null;
               const subState = status || 'open';
               return (
                 <Row
@@ -519,8 +615,11 @@ export default function SitePage() {
                   description={sub.description}
                   state={subState}
                   commentCount={commentCounts.get(`s:${sub.id}`) || 0}
-                  onDone={() => setStatus(env, [{ kind: 's', id: sub.id }], status === 'done' ? null : 'done')}
-                  onNa={() => setStatus(env, [{ kind: 's', id: sub.id }], status === 'na' ? null : 'na')}
+                  assignee={assignments.get(stepKey(env, 's', sub.id)) || ''}
+                  onAssign={(userId) => assign(env, [{ kind: 's', id: sub.id }], userId)}
+                  stamp={stampOf('s', sub.id, env)}
+                  onDone={() => changeSub(env, task, sub, status === 'done' ? null : 'done')}
+                  onNa={() => changeSub(env, task, sub, status === 'na' ? null : 'na')}
                   renderComments={() => (
                     <Comments
                       comments={commentsFor(null, sub.id)}
@@ -548,7 +647,7 @@ export default function SitePage() {
       );
     }
     return tree.map((section) => {
-      const tasks = section.extra ? section.tasks.filter((t) => appliesTo(t, env)) : section.tasks;
+      const tasks = section.tasks.filter((t) => appliesTo(t, env));
       if (tasks.length === 0) return null;
       const s = finish(rawSectionStats(section, env, index));
       const body = tasks.map((t) => renderTask(t, env)).filter(Boolean);
@@ -643,6 +742,10 @@ export default function SitePage() {
             <label className="inline check">
               <input type="checkbox" checked={hideDone} onChange={(e) => setHideDone(e.target.checked)} />
               Skjul færdige og irrelevante
+            </label>
+            <label className="inline check">
+              <input type="checkbox" checked={onlyMine} onChange={(e) => setOnlyMine(e.target.checked)} />
+              Kun mine opgaver
             </label>
             <span className="legend muted small">✓ færdig · – ikke relevant · klik igen for at fortryde</span>
           </div>

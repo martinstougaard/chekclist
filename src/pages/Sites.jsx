@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import * as api from '../lib/api';
 import { useAuth } from '../lib/auth';
+import { useMyTasks } from '../lib/mytasks';
 import { useToast } from '../lib/toast';
 import { buildTree, siteStats, withSiteTasks } from '../lib/progress';
 import { daysUntil, formatDate } from '../lib/format';
@@ -33,6 +34,7 @@ function DeadlineCell({ deadline, complete, live, tech }) {
 export default function Sites() {
   const { user, nameOf } = useAuth();
   const toast = useToast();
+  const { countBySite } = useMyTasks();
   const navigate = useNavigate();
   const [sites, setSites] = useState(null);
   const [structure, setStructure] = useState(null);
@@ -172,6 +174,11 @@ export default function Sites() {
                 {openCounts[site.id] > 0 && (
                   <span className="badge badge-warn open-issues" title="Åbne spørgsmål efter go-live">
                     {openCounts[site.id]} {openCounts[site.id] === 1 ? 'åbent spørgsmål' : 'åbne spørgsmål'}
+                  </span>
+                )}
+                {countBySite[site.id] > 0 && (
+                  <span className="badge badge-mine" title="Åbne opgaver tildelt dig på dette site">
+                    {countBySite[site.id]} til dig
                   </span>
                 )}
               </span>

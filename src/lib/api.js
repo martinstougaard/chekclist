@@ -61,7 +61,7 @@ export const deleteSite = async (id) =>
   check(await supabase.from('sites').delete().eq('id', id));
 
 // ---------- Afkrydsninger ----------
-const PROGRESS_COLUMNS = 'site_id,environment,task_id,subtask_id,site_task_id,status';
+const PROGRESS_COLUMNS = 'site_id,environment,task_id,subtask_id,site_task_id,status,updated_by,updated_at';
 
 /** Alle afkrydsninger (til forsiden) eller for ét site. */
 export const loadProgress = async (siteId = null) =>
@@ -98,6 +98,48 @@ export async function setStatus(siteId, env, steps, status, userId) {
         await supabase
           .from('site_progress')
           .upsert(rows, { onConflict: `site_id,environment,${column}` })
+      );
+    }
+  }
+}
+
+// ---------- Tildeling af opgaver ----------
+const ASSIGN_COLUMNS = 'site_id,environment,task_id,subtask_id,site_task_id,user_id';
+
+export const loadAssignments = async (siteId) =>
+  fetchAll(() => supabase.from('site_assignments').select(ASSIGN_COLUMNS).eq('site_id', siteId).order('id'));
+
+/** Alle trin tildelt én bruger, på tværs af sites. */
+export const loadAssignmentsForUser = async (userId) =>
+  fetchAll(() => supabase.from('site_assignments').select(ASSIGN_COLUMNS).eq('user_id', userId).order('id'));
+
+/** Afkrydsninger og ekstra opgaver for et udvalg af sites (bruges til "Mine opgaver"). */
+export async function loadForSites(siteIds) {
+  if (siteIds.length === 0) return { progress: [], siteTasks: [] };
+  const [progress, siteTasks] = await Promise.all([
+    fetchAll(() => supabase.from('site_progress').select(PROGRESS_COLUMNS).in('site_id', siteIds).order('id')),
+    fetchAll(() => supabase.from('site_tasks').select('*').in('site_id', siteIds).order('id')),
+  ]);
+  return { progress, siteTasks };
+}
+
+/** Tildel en række trin til en bruger (userId) eller fjern tildelingen (null). Samme trin-format som setStatus. */
+export async function setAssignment(siteId, env, steps, userId, assignedBy) {
+  for (const kind of Object.keys(STEP_COLUMN)) {
+    const ids = steps.filter((s) => s.kind === kind).map((s) => s.id);
+    if (ids.length === 0) continue;
+    const column = STEP_COLUMN[kind];
+    if (!userId) {
+      check(
+        await supabase.from('site_assignments').delete()
+          .eq('site_id', siteId).eq('environment', env).in(column, ids)
+      );
+    } else {
+      const rows = ids.map((id) => ({
+        site_id: siteId, environment: env, user_id: userId, assigned_by: assignedBy, [column]: id,
+      }));
+      check(
+        await supabase.from('site_assignments').upsert(rows, { onConflict: `site_id,environment,${column}` })
       );
     }
   }

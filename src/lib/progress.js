@@ -2,10 +2,12 @@
 // Ingen afhængigheder, så den kan testes direkte med `npm test`.
 //
 // Regler:
-//  - Et "trin" er en underopgave – eller selve opgaven, hvis den ikke har underopgaver.
+//  - Et "trin" er en underopgave – og selve opgaven. En opgave uden underopgaver er ét trin.
+//  - En opgave MED underopgaver har sit eget trin (overskriftens flueben) ud over underopgaverne.
+//    Det udføres ikke automatisk: nogen skal trykke på det, og det kan først gøres, når alle
+//    underopgaver er done eller na (canCompleteParent).
 //  - Et trin har status 'done', 'na' (ikke relevant) eller er åbent (ingen række).
 //  - Fremskridt = done / (trin − na). Irrelevante trin tæller ikke med.
-//  - En opgave med underopgaver er færdig, når alle underopgaver er done eller na.
 //  - Ekstra opgaver, der kun gælder ét site, lægges som en sidste sektion (withSiteTasks).
 //    De kan gælde 'both', 'test' eller 'prod'; i det andet miljø tæller de ikke med.
 
@@ -50,11 +52,80 @@ export function indexProgress(rows) {
   return map;
 }
 
-/** De trin en opgave består af. */
+/** Stempel for hvert trin: nøgle → { by: bruger-id, at: tidspunkt }. Bruges til "udført af". */
+export function indexStamps(rows) {
+  const map = new Map();
+  for (const r of rows) {
+    const stamp = { by: r.updated_by || null, at: r.updated_at || null };
+    if (r.task_id) map.set(stepKey(r.environment, 't', r.task_id), stamp);
+    else if (r.subtask_id) map.set(stepKey(r.environment, 's', r.subtask_id), stamp);
+    else if (r.site_task_id) map.set(stepKey(r.environment, 'x', r.site_task_id), stamp);
+  }
+  return map;
+}
+
+/**
+ * Åbne opgaver tildelt en bruger i ét miljø. Returnerer [{ task, open }], hvor open er de
+ * åbne trin (opgaven selv og/eller underopgaver), der er tildelt brugeren.
+ */
+export function openAssigned(tree, env, index, assignments, userId) {
+  const result = [];
+  for (const section of tree) {
+    for (const task of section.tasks) {
+      if (!appliesTo(task, env)) continue;
+      const open = taskSteps(task).filter(
+        (s) => assignments.get(stepKey(env, s.kind, s.id)) === userId && !index.has(stepKey(env, s.kind, s.id))
+      );
+      if (open.length) result.push({ task, section, open });
+    }
+  }
+  return result;
+}
+
+/** Gør site_assignments-rækker slåbare: nøgle → bruger-id. */
+export function indexAssignments(rows) {
+  const map = new Map();
+  for (const r of rows) {
+    if (r.task_id) map.set(stepKey(r.environment, 't', r.task_id), r.user_id);
+    else if (r.subtask_id) map.set(stepKey(r.environment, 's', r.subtask_id), r.user_id);
+    else if (r.site_task_id) map.set(stepKey(r.environment, 'x', r.site_task_id), r.user_id);
+  }
+  return map;
+}
+
+/**
+ * Hvem har en opgave i et miljø? Returnerer '' (ingen), et bruger-id (alle trin hos samme),
+ * eller 'mixed' (underopgaver hos forskellige, eller kun nogle tildelt).
+ */
+export function assigneeOf(task, env, assignments) {
+  const owners = taskSteps(task).map((s) => assignments.get(stepKey(env, s.kind, s.id)) || '');
+  const first = owners[0];
+  return owners.every((o) => o === first) ? first : 'mixed';
+}
+
+/** Er mindst ét trin i opgaven tildelt brugeren i miljøet? */
+export const assignedTo = (task, env, assignments, userId) =>
+  taskSteps(task).some((s) => assignments.get(stepKey(env, s.kind, s.id)) === userId);
+
+/** De trin en opgave består af: opgaven selv først, derefter eventuelle underopgaver. */
 export function taskSteps(task) {
+  const own = { kind: task.kind || 't', id: task.id };
   return task.subtasks.length
-    ? task.subtasks.map((s) => ({ kind: 's', id: s.id }))
-    : [{ kind: task.kind || 't', id: task.id }];
+    ? [own, ...task.subtasks.map((s) => ({ kind: 's', id: s.id }))]
+    : [own];
+}
+
+/** Kan overskriften krydses af? Kun når alle underopgaver er done eller na. */
+export const canCompleteParent = (task, env, index) =>
+  task.subtasks.every((s) => index.has(stepKey(env, 's', s.id)));
+
+/** 'done' | 'na' | 'partial' | 'open' for en hel opgave. Overskriftens eget trin afgør, når den er sat. */
+export function overallState(task, env, index) {
+  const own = index.get(stepKey(env, task.kind || 't', task.id));
+  if (own === 'done' || own === 'na') return own;
+  if (task.subtasks.length === 0) return 'open';
+  const any = task.subtasks.some((s) => index.has(stepKey(env, 's', s.id)));
+  return any ? 'partial' : 'open';
 }
 
 /** Gælder opgaven i dette miljø? Kun ekstra opgaver kan være begrænset til test eller produktion. */

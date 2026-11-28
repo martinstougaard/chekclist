@@ -160,7 +160,19 @@ export default function AdminTasks() {
                     )
                   }
                   extra={
-                    tree.length > 1 && (
+                    <>
+                    <select
+                      className="env-select"
+                      value={task.environments || 'both'}
+                      onChange={(e) => save('tasks', task.id, { environments: e.target.value })}
+                      title="Hvor gælder opgaven?"
+                      aria-label={`Hvor gælder ${task.title}`}
+                    >
+                      <option value="both">Test og produktion</option>
+                      <option value="test">Kun test</option>
+                      <option value="prod">Kun produktion</option>
+                    </select>
+                    {tree.length > 1 && (
                       <select
                         className="move-section"
                         value={section.id}
@@ -172,7 +184,8 @@ export default function AdminTasks() {
                           <option key={s.id} value={s.id}>{s.title}</option>
                         ))}
                       </select>
-                    )
+                    )}
+                    </>
                   }
                 >
                   <div className="admin-subs">

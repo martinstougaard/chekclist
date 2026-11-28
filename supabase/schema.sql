@@ -25,6 +25,7 @@ create table public.tasks (
   section_id  uuid not null references public.sections(id) on delete cascade,
   title       text not null,
   description text not null default '',
+  environments text not null default 'both' check (environments in ('both', 'test', 'prod')),
   position    int  not null default 0,
   created_at  timestamptz not null default now()
 );
@@ -82,6 +83,35 @@ create table public.site_progress (
   constraint site_progress_site_task_uq unique (site_id, environment, site_task_id)
 );
 create index site_progress_site_idx on public.site_progress (site_id);
+
+-- ---------- Tildeling ----------
+-- Tildeling: hvem der har en opgave på et site, pr. miljø (som afkrydsningerne).
+create table if not exists public.site_assignments (
+  id           uuid primary key default gen_random_uuid(),
+  site_id      uuid not null references public.sites(id) on delete cascade,
+  environment  text not null check (environment in ('test', 'prod')),
+  task_id      uuid references public.tasks(id) on delete cascade,
+  subtask_id   uuid references public.subtasks(id) on delete cascade,
+  site_task_id uuid references public.site_tasks(id) on delete cascade,
+  user_id      uuid not null references public.profiles(id) on delete cascade,
+  assigned_by  uuid references public.profiles(id) on delete set null,
+  assigned_at  timestamptz not null default now(),
+  constraint site_assignments_one_target check (num_nonnulls(task_id, subtask_id, site_task_id) = 1),
+  constraint site_assignments_task_uq unique (site_id, environment, task_id),
+  constraint site_assignments_subtask_uq unique (site_id, environment, subtask_id),
+  constraint site_assignments_site_task_uq unique (site_id, environment, site_task_id)
+);
+create index if not exists site_assignments_site_idx on public.site_assignments (site_id);
+
+alter table public.site_assignments enable row level security;
+drop policy if exists "assignments_select" on public.site_assignments;
+drop policy if exists "assignments_insert" on public.site_assignments;
+drop policy if exists "assignments_update" on public.site_assignments;
+drop policy if exists "assignments_delete" on public.site_assignments;
+create policy "assignments_select" on public.site_assignments for select to authenticated using (true);
+create policy "assignments_insert" on public.site_assignments for insert to authenticated with check (assigned_by = auth.uid());
+create policy "assignments_update" on public.site_assignments for update to authenticated using (true) with check (assigned_by = auth.uid());
+create policy "assignments_delete" on public.site_assignments for delete to authenticated using (true);
 
 -- Kommentarer: på site (alle tre mål tomme), på opgave, underopgave eller ekstra opgave.
 create table public.comments (
@@ -320,6 +350,52 @@ create policy "golive_issues_insert" on public.golive_issues for insert to authe
 create policy "golive_issues_update" on public.golive_issues for update to authenticated using (true) with check (true);
 create policy "golive_issues_delete" on public.golive_issues for delete to authenticated using (true);
 
+-- ---------- Nye opgaver afkrydses automatisk på sites, der allerede er live ----------
+-- Et site er live, hvis det er markeret "allerede live", eller hvis dets go-live er afsluttet.
+-- Opretter en administrator en ny opgave (eller underopgave) bagefter, sættes den til "færdig"
+-- på de sites i de miljøer, opgaven gælder for. Stemplet viser administratoren.
+create or replace function public.is_live_site(p_site uuid)
+returns boolean language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.sites s where s.id = p_site and s.already_live)
+      or exists (select 1 from public.golive_runs r
+                 where r.site_id = p_site and r.kind = 'golive' and r.finished_at is not null);
+$$;
+
+create or replace function public.autocheck_new_task()
+returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  insert into public.site_progress (site_id, environment, task_id, status, updated_by)
+  select s.id, e.env, new.id, 'done', auth.uid()
+  from public.sites s
+  cross join (values ('test'), ('prod')) as e(env)
+  where public.is_live_site(s.id)
+    and (new.environments = 'both' or new.environments = e.env)
+  on conflict do nothing;
+  return new;
+end $$;
+
+create or replace function public.autocheck_new_subtask()
+returns trigger language plpgsql security definer set search_path = public as $$
+declare parent_env text;
+begin
+  select environments into parent_env from public.tasks where id = new.task_id;
+  insert into public.site_progress (site_id, environment, subtask_id, status, updated_by)
+  select s.id, e.env, new.id, 'done', auth.uid()
+  from public.sites s
+  cross join (values ('test'), ('prod')) as e(env)
+  where public.is_live_site(s.id)
+    and (coalesce(parent_env, 'both') = 'both' or parent_env = e.env)
+  on conflict do nothing;
+  return new;
+end $$;
+
+drop trigger if exists autocheck_new_task on public.tasks;
+create trigger autocheck_new_task after insert on public.tasks
+  for each row execute function public.autocheck_new_task();
+drop trigger if exists autocheck_new_subtask on public.subtasks;
+create trigger autocheck_new_subtask after insert on public.subtasks
+  for each row execute function public.autocheck_new_subtask();
+
 -- ---------- Realtime (live opdatering når en kollega krydser af) -----
 
 do $$
@@ -351,4 +427,12 @@ begin
   alter publication supabase_realtime add table public.golive_issues;
 exception when others then
   raise notice 'Realtime for golive_issues kunne ikke slås til (kan ignoreres): %', sqlerrm;
+end $$;
+
+-- Live opdatering af tildelinger
+do $$
+begin
+  alter publication supabase_realtime add table public.site_assignments;
+exception when others then
+  raise notice 'Realtime for site_assignments kunne ikke slås til (kan ignoreres): %', sqlerrm;
 end $$;

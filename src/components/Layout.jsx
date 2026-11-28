@@ -1,9 +1,11 @@
 import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../lib/auth';
+import { useMyTasks } from '../lib/mytasks';
 
 export default function Layout({ children }) {
   const { profile, isAdmin, signOut } = useAuth();
   const { pathname } = useLocation();
+  const { count } = useMyTasks();
   const cls = (active) => (active ? 'active' : undefined);
 
   return (
@@ -17,6 +19,10 @@ export default function Layout({ children }) {
           <nav className="nav">
             <Link to="/" className={cls(pathname === '/' || (pathname.startsWith('/sites') && !/go-live$/.test(pathname)))}>
               Sites
+            </Link>
+            <Link to="/mine-opgaver" className={cls(pathname === '/mine-opgaver')}>
+              Mine opgaver
+              {count > 0 && <span className="nav-count" aria-label={`${count} åbne opgaver til dig`}>{count}</span>}
             </Link>
             <Link to="/go-live" className={cls(/go-live$/.test(pathname))}>
               Go-live
