@@ -43,7 +43,7 @@ export default function Sites() {
   const [creating, setCreating] = useState(false);
   const [search, setSearch] = useState('');
   const [sort, setSort] = useState('deadline');
-  const [hideDone, setHideDone] = useState(false);
+  const [hideDone, setHideDone] = useState(true);
   const [liveSites, setLiveSites] = useState(() => new Set());
   const [techSites, setTechSites] = useState(() => new Set());
   const [openCounts, setOpenCounts] = useState({});
