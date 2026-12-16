@@ -280,3 +280,16 @@ export async function callAdmin(payload) {
   }
   return body;
 }
+
+// ---------- Egne opgaver (Mine opgaver) ----------
+export const loadPersonalTasks = async () =>
+  fetchAll(() => supabase.from('personal_tasks').select('*').order('created_at'));
+
+export const addPersonalTask = async (ownerId, title, difficulty) =>
+  check(await supabase.from('personal_tasks').insert({ owner_id: ownerId, title, difficulty }));
+
+export const updatePersonalTask = async (id, patch) =>
+  check(await supabase.from('personal_tasks').update(patch).eq('id', id));
+
+export const deletePersonalTask = async (id) =>
+  check(await supabase.from('personal_tasks').delete().eq('id', id));

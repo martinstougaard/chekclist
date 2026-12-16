@@ -499,3 +499,20 @@ div.golive-finished.notice { margin-top: 1rem; border: 0; }
 .mine-item { padding: 0.35rem 0; border-top: 1px solid var(--border); }
 .mine-item:first-of-type { border-top: 0; }
 .mine-item .muted { font-size: 0.85rem; }
+
+/* ----- Egne opgaver ----- */
+.personal-form { display: flex; gap: 0.5rem; flex-wrap: wrap; margin: 0.5rem 0 0.8rem; }
+.personal-form input { flex: 1 1 14rem; min-width: 0; }
+.personal-item { display: flex; align-items: center; gap: 0.6rem; padding: 0.4rem 0; border-top: 1px solid var(--border); }
+.personal-item .personal-title { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.personal-item.is-done .personal-title { text-decoration: line-through; color: var(--muted); }
+.badge-diff { font-size: 0.72rem; border: 1px solid var(--border); }
+.diff-let { background: #e6f4ea; color: #1a7f37; }
+.diff-mellem { background: #fff4d6; color: #8a5a00; }
+.diff-svaer { background: #fde8e8; color: #b42318; }
+@media (prefers-color-scheme: dark) {
+  .diff-let { background: #12301b; color: #6fd18b; }
+  .diff-mellem { background: #3a2f10; color: #f0c25c; }
+  .diff-svaer { background: #3d1815; color: #f19a92; }
+}
+.btn-link { background: none; border: 0; padding: 0; color: var(--accent); cursor: pointer; font: inherit; font-size: 0.85rem; }

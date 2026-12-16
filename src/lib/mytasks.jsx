@@ -12,7 +12,7 @@ import {
   withSiteTasks,
 } from './progress';
 
-const MyTasksContext = createContext({ loading: true, groups: [], count: 0, countBySite: {} });
+const MyTasksContext = createContext({ loading: true, groups: [], personal: [], count: 0, countBySite: {} });
 
 /**
  * Henter den indloggede brugers tildelte opgaver og beregner, hvilke der stadig er åbne.
@@ -23,16 +23,16 @@ export function MyTasksProvider({ children }) {
   const { user: authUser } = useAuth();
   const userId = authUser?.id;
   const { pathname } = useLocation();
-  const [state, setState] = useState({ loading: true, groups: [] });
+  const [state, setState] = useState({ loading: true, groups: [], personal: [] });
   const timer = useRef(null);
 
   const load = useCallback(async () => {
     if (!userId) return;
     try {
-      const mine = await api.loadAssignmentsForUser(userId);
+      const [mine, personal] = await Promise.all([api.loadAssignmentsForUser(userId), api.loadPersonalTasks()]);
       const siteIds = [...new Set(mine.map((a) => a.site_id))];
       if (siteIds.length === 0) {
-        setState({ loading: false, groups: [] });
+        setState({ loading: false, groups: [], personal });
         return;
       }
       const [sites, structure, extra] = await Promise.all([
@@ -54,7 +54,7 @@ export function MyTasksProvider({ children }) {
         if (envs.length) groups.push({ site, envs, count: envs.reduce((n, e) => n + e.items.length, 0) });
       }
       groups.sort((a, b) => (a.site.deadline || '9999').localeCompare(b.site.deadline || '9999'));
-      setState({ loading: false, groups });
+      setState({ loading: false, groups, personal });
     } catch (e) {
       console.error(e);
       setState((cur) => ({ ...cur, loading: false }));
@@ -76,6 +76,7 @@ export function MyTasksProvider({ children }) {
       .channel(`mytasks-${userId}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'site_assignments' }, refresh)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'site_progress' }, refresh)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'personal_tasks' }, refresh)
       .subscribe();
     const onVisible = () => document.visibilityState === 'visible' && load();
     document.addEventListener('visibilitychange', onVisible);
@@ -88,13 +89,13 @@ export function MyTasksProvider({ children }) {
 
   const value = useMemo(() => {
     const countBySite = {};
-    let count = 0;
+    let count = state.personal.filter((t) => t.owner_id === userId && !t.done).length; // egne opgaver tæller med
     for (const g of state.groups) {
       countBySite[g.site.id] = g.count;
       count += g.count;
     }
     return { ...state, count, countBySite, reload: load };
-  }, [state, load]);
+  }, [state, load, userId]);
 
   return <MyTasksContext.Provider value={value}>{children}</MyTasksContext.Provider>;
 }
