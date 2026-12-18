@@ -503,7 +503,8 @@ div.golive-finished.notice { margin-top: 1rem; border: 0; }
 /* ----- Egne opgaver ----- */
 .personal-form { display: flex; gap: 0.5rem; flex-wrap: wrap; margin: 0.5rem 0 0.8rem; }
 .personal-form input { flex: 1 1 14rem; min-width: 0; }
-.personal-item { display: flex; align-items: center; gap: 0.6rem; padding: 0.4rem 0; border-top: 1px solid var(--border); }
+.personal-item { padding: 0.5rem 0; border-top: 1px solid var(--border); }
+.personal-row { display: flex; align-items: center; gap: 0.6rem; }
 .personal-item .personal-title { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .personal-item.is-done .personal-title { text-decoration: line-through; color: var(--muted); }
 .badge-diff { font-size: 0.72rem; border: 1px solid var(--border); }
@@ -516,3 +517,7 @@ div.golive-finished.notice { margin-top: 1rem; border: 0; }
   .diff-svaer { background: #3d1815; color: #f19a92; }
 }
 .btn-link { background: none; border: 0; padding: 0; color: var(--accent); cursor: pointer; font: inherit; font-size: 0.85rem; }
+
+.personal-meta { display: flex; flex-wrap: wrap; gap: 0.3rem 1rem; margin: 0.15rem 0 0 1.7rem; font-size: 0.78rem; }
+.personal-detail { margin: 0.6rem 0 0.3rem 1.7rem; display: grid; gap: 0.7rem; }
+.personal-edit { display: flex; flex-wrap: wrap; gap: 0.6rem 1.2rem; align-items: center; font-size: 0.85rem; }

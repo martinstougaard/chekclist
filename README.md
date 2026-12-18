@@ -14,7 +14,7 @@ Web-app til at gennemgå tjeklisten, når et nyt site bygges i WMS – både i *
 - **Tildeling:** på sitet kan hver opgave tildeles en kollega, separat for test og produktion. Tildeles en overskrift, får alle underopgaver samme person. Filteret *Kun mine opgaver* viser kun det, der er tildelt dig.
 - **Mine opgaver:** menupunktet *Mine opgaver* samler dine åbne opgaver pr. site og miljø og viser et tal med, hvor mange du har. På forsiden står "N til dig" ved de sites, hvor du har åbne opgaver. En opgave tæller som åben, til den er ✓ eller –.
 - **Nye opgaver på live sites:** et site er live, når det er markeret "allerede live", eller dets go-live er afsluttet (teknisk live alene tæller ikke). Opretter en administrator en ny opgave eller underopgave, krydses den automatisk af som udført på de sites, i de miljøer opgaven gælder for. Stemplet viser administratoren. Det gælder ikke ekstra opgaver oprettet på et enkelt site.
-- **Egne opgaver:** øverst under *Mine opgaver* kan du tilføje dine egne opgaver, uden tilknytning til et site, og markere dem som let, mellem eller svær. Alle brugere kan se hinandens egne opgaver, men kun ejeren kan afkrydse og slette sine. Dine åbne egne opgaver tæller med i tallet i menuen. Kræver migration 009.
+- **Egne opgaver:** øverst under *Mine opgaver* kan du tilføje dine egne opgaver, uden tilknytning til et site, og markere dem som let, mellem eller svær. Alle brugere kan se hinandens egne opgaver, men kun ejeren kan afkrydse og slette sine. Dine åbne egne opgaver tæller med i tallet i menuen. Hver opgave kan knyttes til et site (valgfrit), viser oprettelses- og udførtdato og har en kommentartråd, som alle kan skrive i. Kræver migration 009 og 010.
 - **Stempel:** på alle udførte (og irrelevante) rækker står, hvem der satte status og hvornår, uanset om opgaven var tildelt vedkommende.
 - **Opgaver (administratorer):** opret sektioner, opgaver og underopgaver, og sortér dem i den rækkefølge, de skal vises. Her oprettes også go-live-handlingerne (fanen *Go-live-handlinger*, hvor man vælger mellem *Technical go-live* og *Go-live*).
 - **Brugere (administratorer):** opret kolleger med e-mail og adgangskode (ingen mail sendes), nulstil adgangskoder og vælg, hvem der er administrator.
@@ -132,6 +132,7 @@ Gør det i den rækkefølge. Lægger du ny kode op, før databasen er opdateret,
 | `007_miljoe_pr_opgave_og_tildeling.sql` | Tilføjer test/produktion pr. standardopgave (alle eksisterende bliver "begge") og tildeling af opgaver. |
 | `008_autoafkryds_paa_live_sites.sql` | Nye opgaver og underopgaver krydses automatisk af på sites, der er live. |
 | `009_egne_opgaver.sql` | Egne opgaver med sværhedsgrad (let/mellem/svær) under Mine opgaver. |
+| `010_egne_opgaver_site_og_kommentarer.sql` | Valgfrit site og kommentarer på egne opgaver. |
 | `006_allerede_live.sql` | Tilføjer fluebenet "Sitet er allerede live". |
 | `005_technical_go_live.sql` | Gør go-live til to slags (technical go-live og go-live). Eksisterende go-live-data bevares som go-live. |
 

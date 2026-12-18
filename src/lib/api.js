@@ -285,11 +285,20 @@ export async function callAdmin(payload) {
 export const loadPersonalTasks = async () =>
   fetchAll(() => supabase.from('personal_tasks').select('*').order('created_at'));
 
-export const addPersonalTask = async (ownerId, title, difficulty) =>
-  check(await supabase.from('personal_tasks').insert({ owner_id: ownerId, title, difficulty }));
+export const addPersonalTask = async (ownerId, title, difficulty, siteId = null) =>
+  check(await supabase.from('personal_tasks').insert({ owner_id: ownerId, title, difficulty, site_id: siteId || null }));
 
 export const updatePersonalTask = async (id, patch) =>
   check(await supabase.from('personal_tasks').update(patch).eq('id', id));
 
 export const deletePersonalTask = async (id) =>
   check(await supabase.from('personal_tasks').delete().eq('id', id));
+
+export const loadPersonalTaskComments = async () =>
+  fetchAll(() => supabase.from('personal_task_comments').select('*').order('created_at').order('id'));
+
+export const addPersonalTaskComment = async (values) =>
+  check(await supabase.from('personal_task_comments').insert(values));
+
+export const deletePersonalTaskComment = async (id) =>
+  check(await supabase.from('personal_task_comments').delete().eq('id', id));

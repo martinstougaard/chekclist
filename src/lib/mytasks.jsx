@@ -12,7 +12,7 @@ import {
   withSiteTasks,
 } from './progress';
 
-const MyTasksContext = createContext({ loading: true, groups: [], personal: [], count: 0, countBySite: {} });
+const MyTasksContext = createContext({ loading: true, groups: [], personal: [], personalComments: [], count: 0, countBySite: {} });
 
 /**
  * Henter den indloggede brugers tildelte opgaver og beregner, hvilke der stadig er åbne.
@@ -23,16 +23,20 @@ export function MyTasksProvider({ children }) {
   const { user: authUser } = useAuth();
   const userId = authUser?.id;
   const { pathname } = useLocation();
-  const [state, setState] = useState({ loading: true, groups: [], personal: [] });
+  const [state, setState] = useState({ loading: true, groups: [], personal: [], personalComments: [] });
   const timer = useRef(null);
 
   const load = useCallback(async () => {
     if (!userId) return;
     try {
-      const [mine, personal] = await Promise.all([api.loadAssignmentsForUser(userId), api.loadPersonalTasks()]);
+      const [mine, personal, personalComments] = await Promise.all([
+        api.loadAssignmentsForUser(userId),
+        api.loadPersonalTasks(),
+        api.loadPersonalTaskComments(),
+      ]);
       const siteIds = [...new Set(mine.map((a) => a.site_id))];
       if (siteIds.length === 0) {
-        setState({ loading: false, groups: [], personal });
+        setState({ loading: false, groups: [], personal, personalComments });
         return;
       }
       const [sites, structure, extra] = await Promise.all([
@@ -54,7 +58,7 @@ export function MyTasksProvider({ children }) {
         if (envs.length) groups.push({ site, envs, count: envs.reduce((n, e) => n + e.items.length, 0) });
       }
       groups.sort((a, b) => (a.site.deadline || '9999').localeCompare(b.site.deadline || '9999'));
-      setState({ loading: false, groups, personal });
+      setState({ loading: false, groups, personal, personalComments });
     } catch (e) {
       console.error(e);
       setState((cur) => ({ ...cur, loading: false }));
@@ -77,6 +81,7 @@ export function MyTasksProvider({ children }) {
       .on('postgres_changes', { event: '*', schema: 'public', table: 'site_assignments' }, refresh)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'site_progress' }, refresh)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'personal_tasks' }, refresh)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'personal_task_comments' }, refresh)
       .subscribe();
     const onVisible = () => document.visibilityState === 'visible' && load();
     document.addEventListener('visibilitychange', onVisible);
