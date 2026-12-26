@@ -69,7 +69,7 @@ function StatusControl({ state, derived, onDone, onNa, label, doneDisabled }) {
 
 /** Én række i tjeklisten (opgave eller underopgave). */
 function Assignee({ value, onChange, label }) {
-  const { profiles } = useAuth();
+  const { staff: profiles } = useAuth();
   return (
     <select
       className={`assignee${value ? ' assigned' : ''}`}

@@ -3,7 +3,7 @@ import { useAuth } from '../lib/auth';
 
 /** Bruges til både "Nyt site" og "Rediger site". */
 export default function SiteForm({ initial, submitLabel, onSubmit, onCancel, extra }) {
-  const { profiles, user } = useAuth();
+  const { staff: profiles, user } = useAuth();
   const [name, setName] = useState(initial?.name || '');
   const [responsible, setResponsible] = useState(
     initial ? initial.responsible_id || '' : user.id

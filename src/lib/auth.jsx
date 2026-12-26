@@ -50,6 +50,8 @@ export function AuthProvider({ children }) {
       profiles,
       profilesLoaded,
       isAdmin: profile?.role === 'admin',
+      isSupport: profile?.role === 'support',
+      staff: profiles.filter((p) => p.role !== 'support'), // alle undtagen support (til valg af ansvarlig m.m.)
       nameOf: (id) => (id ? byId.get(id)?.name || 'Ukendt' : null),
       refreshProfiles,
       mustSetPassword,

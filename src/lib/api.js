@@ -302,3 +302,26 @@ export const addPersonalTaskComment = async (values) =>
 
 export const deletePersonalTaskComment = async (id) =>
   check(await supabase.from('personal_task_comments').delete().eq('id', id));
+
+// ---------- Henvendelser ----------
+export const loadInquiries = async () =>
+  fetchAll(() => supabase.from('inquiries').select('*').order('inquiry_date', { ascending: false }).order('created_at', { ascending: false }));
+
+export const addInquiry = async (values) => check(await supabase.from('inquiries').insert(values));
+
+export const updateInquiry = async (id, patch) => check(await supabase.from('inquiries').update(patch).eq('id', id));
+
+export const deleteInquiry = async (id) => check(await supabase.from('inquiries').delete().eq('id', id));
+
+export const loadSpecialists = async () =>
+  check(await supabase.from('inquiry_specialists').select('*').order('name'));
+
+export const addSpecialist = async (name) => check(await supabase.from('inquiry_specialists').insert({ name: name.trim() }));
+
+export const updateSpecialist = async (id, patch) =>
+  check(await supabase.from('inquiry_specialists').update(patch).eq('id', id));
+
+export const deleteSpecialist = async (id) => check(await supabase.from('inquiry_specialists').delete().eq('id', id));
+
+/** Sitenavne til valg ved registrering. Virker også for rollen Support (som ikke må læse sites). */
+export const loadSiteOptions = async () => check(await supabase.rpc('inquiry_site_options'));

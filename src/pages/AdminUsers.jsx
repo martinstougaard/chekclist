@@ -17,6 +17,7 @@ export default function AdminUsers() {
   const [email, setEmail] = useState('');
   const [name, setName] = useState('');
   const [password, setPassword] = useState('');
+  const [role, setRole] = useState('user');
   const [busy, setBusy] = useState(false);
   const [created, setCreated] = useState(null); // { name, email, password } – vises én gang
 
@@ -24,11 +25,12 @@ export default function AdminUsers() {
     e.preventDefault();
     setBusy(true);
     try {
-      await api.callAdmin({ action: 'create', email, name, password });
+      await api.callAdmin({ action: 'create', email, name, password, role });
       setCreated({ name: name.trim(), email: email.trim().toLowerCase(), password });
       setEmail('');
       setName('');
       setPassword('');
+      setRole('user');
       await refreshProfiles();
     } catch (err) {
       toast.error(err);
@@ -110,6 +112,14 @@ export default function AdminUsers() {
               <button type="button" className="btn btn-sm" onClick={() => setPassword(generatePassword())}>Lav en</button>
             </span>
           </label>
+          <label>
+            Rolle
+            <select value={role} onChange={(e) => setRole(e.target.value)}>
+              <option value="user">Bruger (SME)</option>
+              <option value="support">Support (kun henvendelser)</option>
+              <option value="admin">Administrator</option>
+            </select>
+          </label>
           <button className="btn btn-primary" disabled={busy}>{busy ? 'Opretter…' : 'Opret bruger'}</button>
         </div>
       </form>
@@ -146,7 +156,8 @@ export default function AdminUsers() {
                 <td data-label="Oprettet">{formatDate(p.created_at)}</td>
                 <td data-label="Rolle">
                   <select value={p.role} disabled={p.id === user.id} onChange={(e) => changeRole(p, e.target.value)} aria-label={`Rolle for ${p.name}`}>
-                    <option value="user">Bruger</option>
+                    <option value="user">Bruger (SME)</option>
+                    <option value="support">Support</option>
                     <option value="admin">Administrator</option>
                   </select>
                 </td>

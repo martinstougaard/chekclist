@@ -12,6 +12,7 @@ import GoLive from './pages/GoLive';
 import GoLiveStats from './pages/GoLiveStats';
 import IssuesOverview from './pages/IssuesOverview';
 import MyTasks from './pages/MyTasks';
+import Inquiries from './pages/Inquiries';
 import AdminTasks from './pages/AdminTasks';
 import AdminUsers from './pages/AdminUsers';
 
@@ -42,6 +43,18 @@ function Gate() {
       </Splash>
     );
   }
+  if (auth.isSupport) {
+    // Support har kun adgang til Henvendelser (og til at skifte adgangskode). Resten er låst i databasen.
+    return (
+      <Layout>
+        <Routes>
+          <Route path="/henvendelser" element={<Inquiries />} />
+          <Route path="/adgangskode" element={<SetPassword />} />
+          <Route path="*" element={<Navigate to="/henvendelser" replace />} />
+        </Routes>
+      </Layout>
+    );
+  }
   return (
     <MyTasksProvider>
     <Layout>
@@ -51,6 +64,7 @@ function Gate() {
         <Route path="/sites/:id/go-live" element={<GoLive key="golive" kind="golive" />} />
         <Route path="/sites/:id/technical-go-live" element={<GoLive key="technical" kind="technical" />} />
         <Route path="/mine-opgaver" element={<MyTasks />} />
+        <Route path="/henvendelser" element={<Inquiries />} />
         <Route path="/go-live" element={<GoLiveStats />} />
         <Route path="/spoergsmaal" element={<IssuesOverview />} />
         <Route path="/adgangskode" element={<SetPassword />} />

@@ -1,7 +1,8 @@
 // Netlify-funktion til brugeradministration (kræver den hemmelige nøgle, som aldrig må
 // ligge i frontend). Kun loggede administratorer kan kalde den.
 //
-//   POST { action: "create", email, name, password }  → opretter bruger med adgangskode (ingen mail)
+//   POST { action: "create", email, name, password, role? } → opretter bruger med adgangskode (ingen mail).
+//        role er "user" (standard), "admin" eller "support"
 //   POST { action: "password", id, password }         → sætter ny adgangskode på en bruger
 //   POST { action: "delete", id }                     → sletter en bruger
 
@@ -70,6 +71,13 @@ async function handle(req) {
       user_metadata: name ? { name } : undefined,
     });
     if (error) return json(400, { error: error.message });
+    const role = ['admin', 'support'].includes(body.role) ? body.role : 'user';
+    if (role !== 'user' && data?.user?.id) {
+      const { error: roleError } = await admin.from('profiles').update({ role }).eq('id', data.user.id);
+      if (roleError) {
+        return json(500, { error: `Brugeren er oprettet, men rollen kunne ikke sættes: ${roleError.message}. Ret rollen i brugerlisten.` });
+      }
+    }
     return json(200, { ok: true, id: data?.user?.id });
   }
 
